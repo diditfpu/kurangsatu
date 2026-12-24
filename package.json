@@ -1,0 +1,13 @@
+{
+  "name": "kurangsatu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-force-exit --test-timeout=60000 \"tes/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@supabase/supabase-js": "^2.121.0",
+    "jsdom": "^31.3.0"
+  }
+}

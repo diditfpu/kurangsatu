@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buatDb, klien } from './siapkan.mjs';
 const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), tunggu = n => new Promise(r => setTimeout(r, n)), galat = [];
-function buka(sb) {
+function buka(sb, luar = {}) {
   const vc = new VirtualConsole(); vc.on('jsdomError', e => galat.push(e.message));
   const html = baca('index.html').replace(/<link rel="stylesheet"[^>]*>/, '').replace(/<script src="js\/vendor\/supabase.js"><\/script>/, '').replace(/<script src="js\/config.js"><\/script>/, '').replace(/<script src="js\/penghubung.js"><\/script>/, () => '<script>' + baca('js/penghubung.js') + '</script>');
   const w = new JSDOM(html, { runScripts: 'dangerously', url: 'https://tes.lokal/', virtualConsole: vc, beforeParse(w) {
     w.scrollTo = () => {}; w.structuredClone = structuredClone; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
-    if (sb) { w.KS_CONFIG = { url: 'x', key: 'y' }; w.supabase = { createClient: () => sb }; }
+    w.fetch = async () => ({ json: async () => ({ external: luar }) }); if (sb) { w.KS_CONFIG = { url: 'x', key: 'y' }; w.supabase = { createClient: () => sb }; }
   } }).window;
   const $ = i => w.document.getElementById(i);
   return { w, $, klik: s => { const e = w.document.querySelector(s); assert.ok(e, 'tidak ada ' + s); e.click(); }, kirim: f => $(f).dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true })) };
@@ -44,5 +44,12 @@ test('akun baru ditanya usia, dan yang di bawah 18 tetap di mode coba', async ()
   p.$('u-lahir').value = (new Date().getFullYear() - 15) + '-01-01'; p.$('u-lahir').dispatchEvent(new p.w.Event('input', { bubbles: true }));
   assert.match(p.$('u-umur').textContent, /15 tahun/); p.kirim('f-usia'); await tunggu(200);
   assert.equal(p.$('u-tolak').hidden, false); assert.equal(p.$('u-isi').hidden, true); p.w.close();
+});
+test('tombol Google hanya muncul bila penyedianya aktif', async () => {
+  const d = await buatDb(), panggil = [], sb = () => { const k = klien(d, null, {}); k.auth.signInWithOAuth = async o => { panggil.push(o); return { error: null }; }; return k; };
+  const mati = buka(sb()); await tunggu(150); mati.klik('#akun'); await tunggu(50); assert.equal(mati.$('a-luar').hidden, true);
+  const nyala = buka(sb(), { google: true }); await tunggu(150); nyala.klik('#akun'); await tunggu(50); assert.equal(nyala.$('a-luar').hidden, false);
+  nyala.klik('#a-google'); await tunggu(20); assert.equal(panggil[0].provider, 'google'); assert.equal(panggil[0].options.redirectTo, 'https://tes.lokal/');
+  mati.w.close(); nyala.w.close();
 });
 test('tidak ada galat skrip', () => assert.deepEqual(galat, []));

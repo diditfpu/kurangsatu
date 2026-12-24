@@ -75,7 +75,9 @@ window.claude = { use: async n => { await sesi; return !uid ? null : n === 'db' 
 
 /* ---------- masuk dan daftar ---------- */
 const $ = i => document.getElementById(i), tombol = $('akun'), dlg = $('d-masuk'), pesan = t => { $('a-info').textContent = t; };
-let cara = 'masuk';
+let cara = 'masuk', luar;
+// Tombol Google hanya muncul kalau penyedianya sudah diaktifkan di Supabase.
+const cekLuar = () => luar ||= fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.key } }).then(r => r.json()).then(s => { $('a-luar').hidden = !s.external?.google; }).catch(() => { luar = null; });
 const atur = c => {
   cara = c;
   $('a-t').textContent = $('a-go').textContent = { masuk: 'Masuk', daftar: 'Daftar', lupa: 'Kirim link', baru: 'Simpan sandi baru' }[c];
@@ -90,9 +92,14 @@ tombol.hidden = !siap;
 sesi.then(() => { tombol.textContent = masuk ? 'Keluar' : 'Masuk'; if (perluUsia) bukaUsia(); });
 tombol.addEventListener('click', async () => {
   await sesi;
-  if (masuk) { await sb.auth.signOut(); location.reload(); } else { atur('masuk'); dlg.showModal(); }
+  if (masuk) { await sb.auth.signOut(); location.reload(); } else { atur('masuk'); dlg.showModal(); cekLuar(); }
 });
 $('a-ganti').addEventListener('click', () => atur(cara === 'masuk' ? 'daftar' : 'masuk'));
+$('a-google').addEventListener('click', async () => {
+  pesan('Membuka Google.');
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) pesan('Belum bisa masuk dengan Google. Coba lagi sebentar.');
+});
 $('a-lupa').addEventListener('click', () => atur('lupa'));
 $('f-masuk').addEventListener('submit', async e => {
   e.preventDefault(); if (!sb) return;

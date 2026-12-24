@@ -38,4 +38,11 @@ test('dua pemain: buka lobby, duduk, menerima ID, lalu hapus data', async () => 
   assert.equal((await d.sebagai(u2, 'select id from public.players where id = $1', [u2])).length, 1);
   a.w.close(); b.w.close();
 });
+test('akun baru ditanya usia, dan yang di bawah 18 tetap di mode coba', async () => {
+  const d = await buatDb(), u = await d.orang(null), p = buka(klien(d, u, {})); await tunggu(300);
+  assert.equal(p.$('d-usia').open, true); assert.match(p.$('note-t').textContent, /Mode coba/);
+  p.$('u-lahir').value = (new Date().getFullYear() - 15) + '-01-01'; p.$('u-lahir').dispatchEvent(new p.w.Event('input', { bubbles: true }));
+  assert.match(p.$('u-umur').textContent, /15 tahun/); p.kirim('f-usia'); await tunggu(200);
+  assert.equal(p.$('u-tolak').hidden, false); assert.equal(p.$('u-isi').hidden, true); p.w.close();
+});
 test('tidak ada galat skrip', () => assert.deepEqual(galat, []));

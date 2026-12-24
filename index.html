@@ -206,7 +206,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}legend{font-weight:70
    <fieldset><legend>Jam main</legend><div class="chips" id="p-hours"></div></fieldset>
    <fieldset><legend>Gaya main</legend><div class="chips" id="p-style"></div></fieldset>
    <label class="chip" style="justify-self:start"><input type="checkbox" id="p-mic"><span>Aku pakai mic</span></label>
-   <p class="mut sm">Semua isi profil bisa dilihat pengunjung situs. Jangan tulis nomor HP, password, atau kode OTP.</p>
+   <p class="mut sm">Semua isi profil bisa dilihat pemain yang masuk. Jangan tulis nomor HP, password, atau kode OTP.</p>
    <button class="b p" style="justify-self:start">Simpan profil</button>
    <div style="border-top:2px solid var(--line);padding-top:18px;display:grid;gap:8px;justify-items:start"><h3>Hapus data</h3><p class="mut sm">Menghapus profil, postingan, lobby, skuad, chat, dan daftar temanmu. Tidak bisa dibatalkan. Tulisan pemain lain tentangmu tidak ikut terhapus.</p><button type="button" class="b" data-a="wipe" id="p-wipe">Hapus semua dataku</button></div>
   </form>
@@ -229,7 +229,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#041
 #toast{position:fixed;inset:auto auto 92px 50%;translate:-50% 0;margin:0;border:0;border-radius:12px;background:var(--dark);color:#fff;padding:8px 18px;max-width:min(92vw,520px);width:max-content;box-shadow:0 0 0 2px #ffcf4a}#toast button{border:0;background:none;color:#ffcf4a;font-weight:700;min-height:40px;margin-inline-start:12px}
 </style>
 <footer><div class="w"><div><div class="d">Kurang Satu</div><p>Tempat ketemu teman mabar yang pas.</p></div>
-<ul><li><b>Jaga akunmu</b>Jangan pernah memberi password atau kode OTP, sekalipun ke teman setim.</li><li><b>Obrolan itu terbuka</b>Chat, balasan, dan rekomendasi bisa dibaca semua pengunjung situs.</li><li><b>Ketemu yang toxic?</b>Buka profilnya, lalu pilih Sembunyikan. Dia hilang dari semua halamanmu.</li></ul></div></footer>
+<ul><li><b>Jaga akunmu</b>Jangan pernah memberi password atau kode OTP, sekalipun ke teman setim.</li><li><b>Obrolan itu terbuka</b>Chat, balasan, dan rekomendasi bisa dibaca semua pemain yang masuk. <a href="aturan.html" style="color:inherit">Baca aturan dan privasi</a></li><li><b>Ketemu yang toxic?</b>Buka profilnya, lalu pilih Sembunyikan. Dia hilang dari semua halamanmu.</li></ul></div></footer>
 
 <dialog id="d-view" aria-labelledby="dv-t"><div class="dh"><span id="dv-t"></span><button data-a="close" aria-label="Tutup">×</button></div><div class="db" id="dv-b"></div>
  <form autocomplete="off" class="say2" id="f-chat"><input id="ch-t" maxlength="300" aria-label="Tulis pesan" autocomplete="off"><button class="b p">Kirim</button></form></dialog>
@@ -276,8 +276,15 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#041
  <form class="db" id="f-masuk"><p>Akun dipakai supaya profil, lobby, dan temanmu tersimpan dan bisa dilihat pemain lain.</p>
   <label class="f">Email<input id="a-email" type="email" autocomplete="email" required></label>
   <label class="f">Sandi<input id="a-sandi" type="password" minlength="8" autocomplete="current-password" required></label>
-  <p class="sm" id="a-info" role="status"></p><button class="b p" id="a-go">Masuk</button>
+  <p class="mut sm" id="a-aturan" hidden>Untuk 18 tahun ke atas. Dengan mendaftar, kamu setuju dengan <a href="aturan.html" target="_blank" style="color:var(--link)">aturan dan privasi</a>.</p><p class="sm" id="a-info" role="status"></p><button class="b p" id="a-go">Masuk</button>
   <div class="row"><button type="button" class="b t" id="a-ganti">Belum punya akun? Daftar</button><button type="button" class="b t" id="a-lupa">Lupa sandi</button></div></form></dialog>
+<dialog id="d-usia" aria-labelledby="u-t"><div class="dh"><span id="u-t">Satu langkah lagi</span><button data-a="close" aria-label="Tutup">×</button></div>
+ <form class="db" id="f-usia"><div id="u-isi" style="display:grid;gap:18px"><p>Kurang Satu untuk pemain 18 tahun ke atas. Isi tanggal lahirmu dengan benar, karena jawabannya hanya bisa dikirim sekali.</p>
+  <label class="f">Tanggal lahir<input id="u-lahir" type="date" autocomplete="bday" required></label><p id="u-umur" class="sm" role="status"></p>
+  <p class="mut sm">Tanggal lahirmu tidak disimpan. Kami hanya mencatat apakah usiamu cukup. Dengan melanjutkan, kamu setuju dengan <a href="aturan.html" target="_blank" style="color:var(--link)">aturan dan privasi</a>.</p>
+  <button class="b p" id="u-go">Lanjut</button></div>
+  <div id="u-tolak" style="display:grid;gap:14px" hidden><p>Kurang Satu baru bisa dipakai pemain 18 tahun ke atas, jadi akun ini belum bisa digunakan. Kamu tetap bisa melihat-lihat contohnya.</p><button type="button" class="b" id="u-hapus">Hapus akunku</button></div>
+  <p class="sm" id="u-info" role="status"></p></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>

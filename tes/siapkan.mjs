@@ -13,7 +13,7 @@ export async function buatDb() {
     create publication supabase_realtime;`);
   const dir = new URL('supabase/migrations/', akar);
   for (const f of readdirSync(dir).sort()) await pg.exec(readFileSync(new URL(f, dir), 'utf8'));
-  const orang = async () => { const id = randomUUID(); await pg.query('insert into auth.users values ($1)', [id]); return id; };
+  const orang = async (cukup = true) => { const id = randomUUID(); await pg.query('insert into auth.users values ($1)', [id]); if (cukup !== null) await pg.query("insert into public.persetujuan (id, boleh, aturan_versi) values ($1, $2, 'tes')", [id, cukup]); return id; };
   const sebagai = (id, sql, p = [], peran = id ? 'authenticated' : 'anon') => pg.transaction(async t => {
     await t.query("select set_config('tes.uid', $1, true)", [id || '']); await t.exec(`set local role ${peran}`);
     return (await t.query(sql, p)).rows;
@@ -26,6 +26,7 @@ export function klien({ sebagai, simpan }, uid, dengar) {
   return {
     auth: { getSession: async () => ({ data: { session: uid ? { user: { id: uid } } : null } }), onAuthStateChange() {}, signOut: async () => {} },
     channel: () => { const c = { on: (_, o, f) => { (dengar[o.table] ||= new Set()).add(f); return c; }, subscribe: f => f('SUBSCRIBED') }; return c; },
+    rpc: (f, a = {}) => bungkus(async () => (await sebagai(uid, `select public.${f}(${Object.keys(a).map((k, i) => `${k} => $${i + 1}`).join(', ')}) as hasil`, Object.values(a)))[0].hasil),
     from: t => ({
       select: k => {
         let di = '', p = [];

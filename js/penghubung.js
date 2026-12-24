@@ -4,7 +4,8 @@
 const cfg = window.KS_CONFIG || {}, siap = !!(cfg.url && cfg.key && window.supabase);
 const sb = siap ? window.supabase.createClient(cfg.url, cfg.key, { auth: { flowType: 'pkce' } }) : null;
 const TABEL = ['players', 'links', 'posts', 'lobbies', 'chat', 'squads'], isi = {}, dengar = {};
-let uid = null, kode = {}, privat = {};
+const ATURAN = '2026-12';
+let uid = null, masuk = null, perluUsia = null, kode = {}, privat = {};
 const salah = e => Object.assign(new Error(e.message), { code: e.code === '42501' ? 'invalid_argument' : e.code || 'gagal' });
 const cek = async q => { const { data, error } = await q; if (error) throw salah(error); return data; };
 const gabung = (k, id, d) => {
@@ -50,8 +51,14 @@ const user = {
   id: async () => uid, can: async () => true,
   isOwner: async () => { try { return (await cek(sb.from('pengelola').select('id').eq('id', uid))).length > 0; } catch { return false; } }
 };
-const sesi = siap ? sb.auth.getSession().then(({ data }) => {
-  uid = data.session?.user.id || null;
+const sesi = siap ? sb.auth.getSession().then(async ({ data }) => {
+  masuk = data.session?.user.id || null;
+  if (masuk) {
+    // Kalau pemeriksaan ini gagal, aturan di database tetap menolak akun yang belum lolos.
+    const { data: r, error } = await sb.from('persetujuan').select('boleh').eq('id', masuk);
+    if (!error && !r[0]?.boleh) perluUsia = r[0] ? 'ditolak' : 'tanya';
+  }
+  uid = perluUsia ? null : masuk;
   if (uid) {
     let c = sb.channel('kurang-satu');
     TABEL.forEach(k => { c = c.on('postgres_changes', { event: '*', schema: 'public', table: k }, e => {
@@ -76,14 +83,14 @@ const atur = c => {
   $('a-sandi').closest('label').hidden = c === 'lupa'; $('a-sandi').required = c !== 'lupa';
   $('a-sandi').autocomplete = c === 'masuk' ? 'current-password' : 'new-password';
   $('a-ganti').textContent = c === 'masuk' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk';
-  $('a-ganti').hidden = c === 'baru'; $('a-lupa').hidden = c !== 'masuk'; pesan('');
+  $('a-aturan').hidden = c !== 'daftar'; $('a-ganti').hidden = c === 'baru'; $('a-lupa').hidden = c !== 'masuk'; pesan('');
 };
 const ARTI = { invalid_credentials: 'Email atau sandi salah.', email_not_confirmed: 'Email belum dikonfirmasi. Buka link di emailmu dulu.', user_already_exists: 'Email ini sudah terdaftar. Coba masuk.', weak_password: 'Sandinya terlalu lemah. Pakai minimal 8 karakter.', over_email_send_rate_limit: 'Terlalu banyak email dikirim. Coba lagi nanti.', email_address_not_authorized: 'Pengiriman email untuk umum belum disiapkan pemilik situs.' };
 tombol.hidden = !siap;
-sesi.then(() => { tombol.textContent = uid ? 'Keluar' : 'Masuk'; });
+sesi.then(() => { tombol.textContent = masuk ? 'Keluar' : 'Masuk'; if (perluUsia) bukaUsia(); });
 tombol.addEventListener('click', async () => {
   await sesi;
-  if (uid) { await sb.auth.signOut(); location.reload(); } else { atur('masuk'); dlg.showModal(); }
+  if (masuk) { await sb.auth.signOut(); location.reload(); } else { atur('masuk'); dlg.showModal(); }
 });
 $('a-ganti').addEventListener('click', () => atur(cara === 'masuk' ? 'daftar' : 'masuk'));
 $('a-lupa').addEventListener('click', () => atur('lupa'));
@@ -102,6 +109,26 @@ $('f-masuk').addEventListener('submit', async e => {
     else location.reload();
   } catch { pesan('Tidak bisa tersambung. Cek koneksi internetmu.'); }
   $('a-sandi').value = ''; $('a-go').disabled = false;
+});
+/* ---------- batas usia ---------- */
+const umur = v => { const [t, b, h] = String(v).split('-').map(Number), k = new Date(); let u = k.getFullYear() - t; if (k.getMonth() + 1 < b || (k.getMonth() + 1 === b && k.getDate() < h)) u--; return u; };
+function bukaUsia() { $('u-isi').hidden = perluUsia !== 'tanya'; $('u-tolak').hidden = perluUsia === 'tanya'; $('u-lahir').disabled = perluUsia !== 'tanya'; if (!$('d-usia').open) $('d-usia').showModal(); }
+$('u-lahir').addEventListener('input', e => { const u = umur(e.target.value); $('u-umur').textContent = u >= 0 && u < 111 ? 'Usiamu ' + u + ' tahun.' : ''; });
+$('f-usia').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb || perluUsia !== 'tanya') return;
+  $('u-go').disabled = true; $('u-info').textContent = 'Sebentar.';
+  try {
+    const { data, error } = await sb.rpc('nyatakan_usia', { lahir: $('u-lahir').value, versi: ATURAN });
+    if (error) $('u-info').textContent = error.code === '22023' ? 'Tanggal lahirnya belum benar. Periksa lagi.' : 'Belum berhasil. Coba lagi sebentar.';
+    else if (data) location.reload();
+    else { perluUsia = 'ditolak'; $('u-info').textContent = ''; bukaUsia(); }
+  } catch { $('u-info').textContent = 'Tidak bisa tersambung. Cek koneksi internetmu.'; }
+  $('u-go').disabled = false;
+});
+$('u-hapus').addEventListener('click', async e => {
+  const b = e.currentTarget; if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Tekan sekali lagi untuk menghapus akun'; return; }
+  const { error } = await sb.rpc('hapus_akun'); if (error) { $('u-info').textContent = 'Belum terhapus. Coba lagi sebentar.'; return; }
+  await sb.auth.signOut({ scope: 'local' }); location.reload();
 });
 if (sb) sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { atur('baru'); dlg.showModal(); }); });
 }
